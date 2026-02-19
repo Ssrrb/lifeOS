@@ -7,6 +7,7 @@ import RulesEngine
 public struct TimeGuardEngine {
     private let onboardingService: OnboardingService
     private let calendarIngestor: CalendarIngestor
+    private let calendarClient: CalendarClient?
     private let evaluator: GuardrailsEvaluator
     private let dailyBriefService: DailyBriefService
     private let notesClient: NotesClient
@@ -14,12 +15,14 @@ public struct TimeGuardEngine {
     public init(
         onboardingService: OnboardingService = OnboardingService(),
         calendarIngestor: CalendarIngestor = CalendarIngestor(),
+        calendarClient: CalendarClient? = nil,
         evaluator: GuardrailsEvaluator = GuardrailsEvaluator(),
         dailyBriefService: DailyBriefService = DailyBriefService(),
         notesClient: NotesClient
     ) {
         self.onboardingService = onboardingService
         self.calendarIngestor = calendarIngestor
+        self.calendarClient = calendarClient
         self.evaluator = evaluator
         self.dailyBriefService = dailyBriefService
         self.notesClient = notesClient
@@ -45,13 +48,31 @@ public struct TimeGuardEngine {
         return (timeline, violations)
     }
 
+    public func ingestAndEvaluate(
+        window: DateInterval,
+        guardrails: GuardrailsProfile,
+        referenceDate: Date,
+        calendar: Calendar = .current
+    ) async throws -> (timeline: NormalizedTimeline, violations: [GuardrailViolation]) {
+        guard let calendarClient else {
+            return (NormalizedTimeline(events: [], buffers: []), [])
+        }
+        let events = try await calendarClient.fetchEvents(in: window)
+        return ingestAndEvaluate(
+            events: events,
+            guardrails: guardrails,
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+    }
+
     public func buildDailyBrief(
         date: Date,
         timeline: NormalizedTimeline,
         violations: [GuardrailViolation],
         activeProjects: [Project],
         writeToNotes: Bool
-    ) throws -> DailyBrief {
+    ) async throws -> DailyBrief {
         let brief = dailyBriefService.build(
             date: date,
             timeline: timeline,
@@ -59,7 +80,7 @@ public struct TimeGuardEngine {
             activeProjects: activeProjects
         )
         if writeToNotes {
-            try notesClient.createDailyBriefNote(brief)
+            _ = try await notesClient.createDailyBriefNote(brief)
         }
         return brief
     }
@@ -69,11 +90,20 @@ public struct TimeGuardEngine {
         _ project: Project,
         milestones: [String] = [],
         links: [String] = []
-    ) throws -> String {
-        try notesClient.createProjectNote(for: project, milestones: milestones, links: links)
+    ) async throws -> NoteRef {
+        try await notesClient.createProjectNote(for: project, milestones: milestones, links: links)
     }
 
-    public func appendProjectDecision(projectName: String, update: String) throws {
-        try notesClient.appendProjectUpdate(projectName: projectName, update: update)
+    public func appendProjectDecision(noteRef: NoteRef, update: String) async throws {
+        try await notesClient.appendProjectUpdate(noteRef: noteRef, update: update)
+    }
+
+    @discardableResult
+    public func upsertProtectedCalendarBlock(
+        _ draft: CalendarEventDraft,
+        matchingExternalID: String? = nil
+    ) async throws -> CalendarEvent? {
+        guard let calendarClient else { return nil }
+        return try await calendarClient.upsertProtectedBlock(draft, matchingExternalID: matchingExternalID)
     }
 }

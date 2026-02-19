@@ -6,9 +6,9 @@ TimeGuard is a deterministic planning core that turns onboarding goals into guar
 
 - `CoreModels`: shared domain models for goals, guardrails, timeline, violations, and briefs.
 - `RulesEngine`: canonical label detection and guardrails evaluation.
-- `CalendarKit`: calendar ingest normalization + automatic transition/travel buffers.
+- `CalendarKit`: calendar ingest normalization, automatic transition/travel buffers, and `CalendarClient` adapters (`InMemoryCalendarClient`, `EventKitCalendarClient`).
 - `Templates`: canonical Apple Notes project template rendering.
-- `NotesInterop`: Notes client abstraction + in-memory implementation.
+- `NotesInterop`: async `NotesClient` abstraction with `InMemoryNotesClient` and `ShortcutsNotesClient` (App Intents/Shortcuts bridge).
 - `TimeGuardCore`: onboarding orchestration, ingest/evaluate flow, project creation, and daily brief generation.
 
 ## Build and Test

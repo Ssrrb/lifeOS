@@ -217,16 +217,71 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+public struct NoteRef: Codable, Sendable, Equatable, Hashable {
+    public var id: String
+    public var title: String
+
+    public init(id: String, title: String) {
+        self.id = id
+        self.title = title
+    }
+}
+
+public struct NoteRecord: Codable, Sendable, Equatable {
+    public var ref: NoteRef
+    public var body: String
+
+    public init(ref: NoteRef, body: String) {
+        self.ref = ref
+        self.body = body
+    }
+}
+
+public struct CalendarEventDraft: Codable, Sendable, Equatable {
+    public var title: String
+    public var start: Date
+    public var end: Date
+    public var isAllDay: Bool
+    public var location: String?
+    public var notes: String?
+
+    public init(
+        title: String,
+        start: Date,
+        end: Date,
+        isAllDay: Bool = false,
+        location: String? = nil,
+        notes: String? = nil
+    ) {
+        self.title = title
+        self.start = start
+        self.end = end
+        self.isAllDay = isAllDay
+        self.location = location
+        self.notes = notes
+    }
+}
+
 public struct CalendarEvent: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
+    public var externalID: String?
     public var title: String
     public var start: Date
     public var end: Date
     public var isAllDay: Bool
     public var location: String?
 
-    public init(id: UUID = UUID(), title: String, start: Date, end: Date, isAllDay: Bool = false, location: String? = nil) {
+    public init(
+        id: UUID = UUID(),
+        externalID: String? = nil,
+        title: String,
+        start: Date,
+        end: Date,
+        isAllDay: Bool = false,
+        location: String? = nil
+    ) {
         self.id = id
+        self.externalID = externalID
         self.title = title
         self.start = start
         self.end = end
